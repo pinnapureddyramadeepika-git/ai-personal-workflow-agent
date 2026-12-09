@@ -16,7 +16,7 @@ def load_api_key():
     return os.environ.get("GROQ_API_KEY", "")
 
 API_KEY = load_api_key()
-MODEL = "openai/gpt-oss-120b"
+MODEL = "openai/gpt-oss-20b"
 HOST = "api." + "groq.com"
 PATH = "/openai/" + "v1/chat/" + "completions"
 URL = "https://" + HOST + PATH
