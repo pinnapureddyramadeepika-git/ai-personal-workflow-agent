@@ -1,50 +1,58 @@
 # AI Personal Workflow Agent
 
-A lightweight, zero-dependency Python CLI agent that automates personal task management, prioritization, and Markdown workflow reporting using LLM function calling.
+An autonomous, zero-dependency AI workflow assistant built from scratch in Python. It takes high-level natural language goals, breaks them into multi-step actions using LLM function calling, manages persistent tasks, and generates structured Markdown action plans.
 
-## Overview
-Built purely with Python's standard library (`urllib`, `json`, `os`), this agent connects to an OpenAI-compatible LLM API (Groq) and autonomously invokes local Python tools to manage tasks and generate structured study or work plans.
+**Live Demo:** https://onrender.com  
+*(Note: Hosted on Render's free tier—if inactive, the first request may take ~45 seconds to wake up.)*
+
+---
 
 ## Key Features
-- **Natural Language Task Management:** Add, organize, and prioritize tasks (`low`, `medium`, `high`) using conversational prompts.
-- **Autonomous Tool Execution:** Implements a multi-step agent loop with structured function calling (`add_task`, `list_tasks`, `save_workflow_report`).
-- **Persistent Local Storage:** Automatically saves and updates task data in `tasks.json` and exports formatted plans to Markdown (`.md`) files.
-- **Zero External Dependencies:** Runs on Python 3 without `pip install` or heavy third-party frameworks.
+- **Autonomous Multi-Step Execution:** Decomposes a single prompt into chained tool calls (`add_task`, `list_tasks`, `save_workflow_report`) without manual step-by-step prompting.
+- **Custom Agent Loop from Scratch:** Built using Python's standard library (`urllib`, `json`, `http.server`) without heavy third-party agent frameworks.
+- **Persistent Task & Report Storage:** Saves prioritized tasks with deadlines to `tasks.json` and generates structured `.md` action plans in `notes/`.
+- **Interactive Web UI:** Clean browser interface displaying real-time tool execution logs alongside the final synthesized plan.
+
+---
+
+## Architecture
+```text
+User Prompt (Web UI / CLI)
+       │
+       ▼
+  Agent Loop (app.py / agent.py) ◄──► LLM API (Function Calling)
+       │
+       ├──► add_task()             ──► tasks.json
+       ├──► list_tasks()           ──► reads tasks.json
+       └──► save_workflow_report() ──► notes/*.md
+```
+
+---
 
 ## Project Structure
 ```text
 ai-personal-workflow-agent/
-├── agent.py         # Main LLM agent loop, API client, and tool-call dispatcher
-├── tools.py         # Local Python tools (add_task, list_tasks, save_workflow_report)
-├── tasks.json       # Persistent JSON storage for user tasks
-├── .gitignore       # Excludes .env and cache files from version control
-└── README.md        # Project documentation
+├── app.py          # Built-in Python web server & browser UI
+├── agent.py        # CLI interactive agent loop
+├── tools.py        # Task management & Markdown report tools
+├── .gitignore      # Excludes .env, logs, and cache files
+└── README.md       # Project documentation
 ```
 
-## Quick Start (For New Users)
+---
 
-### Prerequisites
-- Python 3.8 or higher
-- A free API key from [Groq Console](https://groq.com)
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com
-cd ai-personal-workflow-agent
-```
-
-### 2. Configure Your API Key
-Create a `.env` file in the project root folder and add your Groq API key:
-```env
-GROQ_API_KEY=gsk_your_actual_api_key_here
-```
-
-### 3. Run the Agent
-```bash
-python agent.py
-```
-
-### 4. Example Prompts to Try
-- **Add tasks:** *"Add a high-priority task to prepare for my Python interview tomorrow."*
-- **View tasks:** *"List all my current tasks."*
-- **Generate a report:** *"Prioritize my tasks and save a workflow report as Study_Plan.md."*
+## Run Locally
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com
+   cd ai-personal-workflow-agent
+   ```
+2. **Create a `.env` file** in the project root and add your API key:
+   ```env
+   GROQ_API_KEY=your_api_key_here
+   ```
+3. **Start the web app:**
+   ```bash
+   python app.py
+   ```
+   Open `http://localhost:8000` in your browser (or run `python agent.py` for the terminal version).
