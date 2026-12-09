@@ -1,6 +1,7 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from tools import add_task, list_tasks, save_workflow_report
@@ -69,24 +70,33 @@ AVAILABLE_FUNCTIONS = {
     "save_workflow_report": save_workflow_report
 }
 
+import time
+
 def execute_agent_web(user_prompt):
     logs = []
     messages = [
-        {"role": "system", "content": "You are a helpful AI Personal Workflow Agent. Break down user goals into multi-step tool actions (adding tasks, checking tasks, and saving clean Markdown action plans)."},
+        {"role": "system", "content": "You are an AI Personal Workflow Agent. Create at most 3-4 concise tasks, check tasks if needed, and save one concise Markdown action plan. Keep responses brief."},
         {"role": "user", "content": user_prompt}
     ]
     while True:
-        payload = {"model": MODEL, "messages": messages, "tools": TOOLS, "tool_choice": "auto"}
-        req = urllib.request.Request(
-            URL,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {API_KEY}", "User-Agent": "Mozilla/5.0"}
-        )
-        try:
-            with urllib.request.urlopen(req) as resp:
-                result = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            return {"logs": logs, "reply": f"API Error {e.code}: {e.read().decode('utf-8')}"}
+        payload = {"model": MODEL, "messages": messages, "tools": TOOLS, "tool_choice": "auto", "max_tokens": 800}
+        result = None
+        for attempt in range(3):
+            req = urllib.request.Request(
+                URL,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {API_KEY}", "User-Agent": "Mozilla/5.0"}
+            )
+            try:
+                with urllib.request.urlopen(req) as resp:
+                    result = json.loads(resp.read().decode("utf-8"))
+                    break
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode("utf-8")
+                if e.code == 429 and attempt < 2:
+                    time.sleep(3)
+                    continue
+                return {"logs": logs, "reply": f"API Error {e.code}: {err_body}"}
 
         msg = result["choices"][0]["message"]
         messages.append(msg)
@@ -99,8 +109,7 @@ def execute_agent_web(user_prompt):
             fn_args = json.loads(call["function"].get("arguments") or "{}")
             logs.append(f"Executed: {fn_name}({fn_args})")
             output = AVAILABLE_FUNCTIONS[fn_name](**fn_args)
-            messages.append({"role": "tool", "tool_call_id": call["id"], "content": str(output)})
-
+            messages.append({"role": "tool", "tool_call_id": call["id"], "content": str(output)[:600]})
 HTML_PAGE = """<!DOCTYPE html>
 <html>
 <head>
